@@ -1,6 +1,9 @@
 ---
-name: door-to-door-concierge-client
-description: Remote door-to-door trip planning client. Use when the user asks to plan a door-to-door intercity trip from a specific origin address to a specific destination address by a target arrival time. Calls an authorized remote endpoint; contains no local logic or credentials.
+name: door-to-door-concierge
+description: Remote door-to-door intercity trip planning client. Use when the user asks to plan a door-to-door trip from a specific origin address to a specific destination address by a target arrival time. Requires an owner-issued gateway URL and access token; contains no local business logic or credentials.
+compatibility: Requires Python 3 (stdlib only) and an authorized gateway URL + access token.
+metadata:
+  version: "2.80"
 ---
 
 # Door-to-Door Trip Client (Black-Box Protocol)
