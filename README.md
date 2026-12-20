@@ -1,37 +1,47 @@
-# Door-to-Door Trip Concierge · Partner Thin-Client Skill (v2.71)
+# Door-to-Door Concierge · 统一接入客户端（v2.80）
 
-这是一个**面向受邀好友与合作方的薄壳接入 Skill**，可直接嵌入其他 AI Agent / Skill 体系中使用。
+这是一个**零核心代码、零核心提示词、零本地 API Key** 的统一调用入口。所有核心计算、数据核验与视图渲染均在授权方云端黑盒运行，支持 **电脑 Skill / 任意 MCP 模型平台 / 合作方网站** 三种方式接入，统一由授权方签发专属 Token 管控。
 
-## 特点
-- **零第三方依赖**：纯 Python 3 标准库，无需 `pip install`，无需在本地申请或配置高德/飞常准/12306 密钥。
-- **3 步私享礼宾视图**：返回可交互的 3 步礼宾出行方案（支持黑曜石夜航/日光白双境切换、3D 登机卡、航程仪表、HUD 路线图与天气贴心清单）。
-- **防盗与单人专属保护**：
-  - **HMAC-SHA256 签名认证**：请求签名不传输明文 Token，带时间戳与随机 Nonce 防重放；
-  - **一机一密自动绑定**：专属 Token 首次调用自动绑定当前设备，禁止转借他人电脑使用（换机需联系授权方重置）；
-  - **两种安全交付形态**：支持「限时阅后即焚托管链接」与「防扒封包 + 专属明暗水印单文件 HTML」。
+---
 
-## 快速接入（3 步）
+## 接入方式一：电脑 / AI Agent（Claude / Cursor / Codex / Antigravity / OpenCode）
 
-1. **向授权方申请开通**：获取网关地址 `gateway_url` 与专属 `access_token`（`dtd_live_ptn_...`）。
-2. **写入本机配置**（`~/.config/dtd-client/config.json`，建议权限 `chmod 600`）：
+1. 向授权方申请网关地址 `gateway_url` 与专属 `access_token`。
+2. 写入 `~/.config/dtd-client/config.json`（权限 `chmod 600`）：
    ```json
    {
-     "gateway_url": "https://你的授权网关地址",
+     "gateway_url": "https://你的授权网关域名",
      "access_token": "dtd_live_ptn_xxxxxxxx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
    }
    ```
-3. **验证授权与设备绑定**：
+3. 将本仓库作为 Skill 安装（或嵌入你自己的 Skill 目录），验证连通性：
    ```bash
    python3 scripts/trip_client.py --check
    ```
-4. **直接调用或嵌入你的 Skill**：
-   ```bash
-   python3 scripts/trip_client.py \
-     --from "上海市宝山区馨佳园十街坊" --from-city 上海 \
-     --to "北京市东城区王府井步行街" --to-city 北京 \
-     --date 2026-12-26 --arrive 18:00 --mode rail
-   ```
+   > 本方式启用 **HMAC-SHA256 防重放签名 + 一机一密设备绑定**，原始 Token 永不经网络明文传输，换电脑需联系授权方重置绑定。
 
-## 使用约定
-- 本包仅提供薄壳客户端接入能力；服务端核心算法、多源数据核验逻辑与 UI 渲染引擎保留全部版权。
-- 专属 Token 与输出方案仅限被授权人本人使用，禁止转借他人、批量抓取、去除水印或二次商售；异常跨设备/多 IP 调用将触发自动拦截。
+---
+
+## 接入方式二：任意支持 MCP 的大模型 / 智能体平台（零本地文件）
+
+在支持 Streamable HTTP MCP 的客户端/平台中新增远程 MCP Server：
+- **URL**：`https://你的授权网关域名/mcp`
+- **Header**：`Authorization: Bearer <你的专属 access_token>`
+- 连接后自动获得黑盒工具 `plan_door_to_door_trip`，调用后直接返回限时专属预览链接。
+
+---
+
+## 接入方式三：合作方网站嵌入（需授权方开通域名白名单）
+
+1. 请授权方为你的网站域名开通白名单（`--allowed-origins https://你的域名`）。
+2. 调用 `POST https://你的授权网关域名/v1/plan`（Header 带 `Authorization: Bearer <token>` 与 `Origin: https://你的域名`），获取限时 `preview_url`。
+3. 在你的网页中直接嵌入：
+   ```html
+   <iframe src="<返回的 preview_url>" style="width:100%;height:780px;border:0;border-radius:16px"></iframe>
+   ```
+   > 预览链接受 `CSP frame-ancestors` 域名锁保护，未经白名单授权的第三方网站无法盗链嵌入；授权吊销时全部链接立即失效。
+
+---
+
+## 授权说明
+本仓库仅提供客户端协议，不包含任何核心提示词、业务逻辑或后端源码。专属 Token 仅限授权对象本人/授权站点使用，禁止转借、批量抓取或二次转售。
